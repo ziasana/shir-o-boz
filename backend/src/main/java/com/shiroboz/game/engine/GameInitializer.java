@@ -2,6 +2,8 @@ package com.shiroboz.game.engine;
 
 import com.shiroboz.game.board.BoardConfig;
 import com.shiroboz.game.board.BoardLoader;
+import com.shiroboz.game.model.AiDifficulty;
+import com.shiroboz.game.model.GameMode;
 import com.shiroboz.game.model.GameState;
 import com.shiroboz.game.model.GameStatus;
 import com.shiroboz.game.model.Piece;
@@ -21,12 +23,19 @@ public class GameInitializer {
     }
 
     public GameState initializeNewGame() {
+        return initializeNewGame(GameMode.TWO_PLAYER, null, AiDifficulty.MEDIUM);
+    }
+
+    public GameState initializeNewGame(GameMode mode, Player humanPlayer, AiDifficulty difficulty) {
         GameState game = new GameState();
         game.setGameId(UUID.randomUUID().toString());
         setupGoats(game);
         setupLions(game);
         game.setCurrentTurn(Player.GOATS);
         game.setStatus(GameStatus.PLAYING);
+        game.setMode(mode != null ? mode : GameMode.TWO_PLAYER);
+        game.setHumanPlayer(humanPlayer);
+        game.setDifficulty(difficulty != null ? difficulty : AiDifficulty.MEDIUM);
         game.setCapturedGoats(0);
         game.setWinner(null);
         return game;

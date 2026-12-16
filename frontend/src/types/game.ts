@@ -1,7 +1,15 @@
 export type Player = 'GOATS' | 'LIONS';
 export type GameStatus = 'NEW' | 'PLAYING' | 'GOATS_WON' | 'LIONS_WON' | 'DRAW';
+export type GameMode = 'TWO_PLAYER' | 'VS_AI';
+export type AiDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 export type PieceType = 'GOAT' | 'LION';
 export type PositionType = 'NORMAL' | 'TREASURE';
+
+export interface GameSetupOptions {
+  mode: GameMode;
+  humanPlayer: Player;
+  difficulty: AiDifficulty;
+}
 
 export interface Position {
   id: string;
@@ -40,6 +48,9 @@ export interface GameState {
   pieces: Piece[];
   currentTurn: Player;
   status: GameStatus;
+  mode: GameMode;
+  humanPlayer: Player | null;
+  difficulty: AiDifficulty;
   capturedGoats: number;
   winner: Player | null;
 }

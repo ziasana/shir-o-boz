@@ -2,7 +2,10 @@ package com.shiroboz.game.controller;
 
 import com.shiroboz.game.board.BoardConfig;
 import com.shiroboz.game.engine.TurnManager;
+import com.shiroboz.game.model.AiDifficulty;
+import com.shiroboz.game.model.GameMode;
 import com.shiroboz.game.model.GameState;
+import com.shiroboz.game.model.Player;
 import com.shiroboz.game.service.GameService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,8 +37,17 @@ public class GameController {
     }
 
     @PostMapping("/games")
-    public ResponseEntity<GameState> createNewGame() {
-        return ResponseEntity.status(HttpStatus.CREATED).body(gameService.createNewGame());
+    public ResponseEntity<GameState> createNewGame(@RequestBody(required = false) CreateGameRequest request) {
+        GameMode mode = request != null && request.mode() != null ? request.mode() : GameMode.TWO_PLAYER;
+        Player humanPlayer = request != null ? request.humanPlayer() : null;
+        if (mode == GameMode.VS_AI && humanPlayer == null) {
+            humanPlayer = Player.GOATS;
+        }
+        AiDifficulty difficulty = request != null && request.difficulty() != null
+                ? request.difficulty()
+                : AiDifficulty.MEDIUM;
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(gameService.createNewGame(mode, humanPlayer, difficulty));
     }
 
     @GetMapping("/games/{gameId}")
@@ -59,9 +71,21 @@ public class GameController {
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping("/games/{gameId}/ai-move")
+    public ResponseEntity<TurnManager.MoveResult> makeAiMove(@PathVariable String gameId) {
+        TurnManager.MoveResult result = gameService.makeAiMove(gameId);
+        if (!result.valid()) {
+            return ResponseEntity.badRequest().body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+    }
+
+    public record CreateGameRequest(GameMode mode, Player humanPlayer, AiDifficulty difficulty) {
     }
 
     public record MoveRequest(String from, String to) {

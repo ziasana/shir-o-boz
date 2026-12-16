@@ -30,7 +30,7 @@ public class WinConditionChecker {
 
     public boolean areBothLionsBlocked(GameState game) {
         List<Piece> lions = game.getLions();
-        if (lions.isEmpty()) {
+        if (lions.size() < 2) {
             return false;
         }
         return lions.stream()

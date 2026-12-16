@@ -9,8 +9,12 @@ public class GameState {
     private List<Piece> pieces = new ArrayList<>();
     private Player currentTurn;
     private GameStatus status = GameStatus.NEW;
+    private GameMode mode = GameMode.TWO_PLAYER;
+    private Player humanPlayer;
+    private AiDifficulty difficulty = AiDifficulty.MEDIUM;
     private int capturedGoats;
     private Player winner;
+    private List<String> recentStateKeys = new ArrayList<>();
 
     public String getGameId() {
         return gameId;
@@ -58,6 +62,56 @@ public class GameState {
 
     public void setWinner(Player winner) {
         this.winner = winner;
+    }
+
+    public GameMode getMode() {
+        return mode;
+    }
+
+    public void setMode(GameMode mode) {
+        this.mode = mode;
+    }
+
+    public Player getHumanPlayer() {
+        return humanPlayer;
+    }
+
+    public void setHumanPlayer(Player humanPlayer) {
+        this.humanPlayer = humanPlayer;
+    }
+
+    public AiDifficulty getDifficulty() {
+        return difficulty;
+    }
+
+    public void setDifficulty(AiDifficulty difficulty) {
+        this.difficulty = difficulty;
+    }
+
+    public List<String> getRecentStateKeys() {
+        return recentStateKeys;
+    }
+
+    public void setRecentStateKeys(List<String> recentStateKeys) {
+        this.recentStateKeys = recentStateKeys;
+    }
+
+    public GameState deepCopy() {
+        GameState copy = new GameState();
+        copy.setGameId(this.gameId);
+        copy.setCurrentTurn(this.currentTurn);
+        copy.setStatus(this.status);
+        copy.setMode(this.mode);
+        copy.setHumanPlayer(this.humanPlayer);
+        copy.setDifficulty(this.difficulty);
+        copy.setCapturedGoats(this.capturedGoats);
+        copy.setWinner(this.winner);
+        List<Piece> copiedPieces = new ArrayList<>(this.pieces.size());
+        for (Piece p : this.pieces) {
+            copiedPieces.add(new Piece(p.getId(), p.getType(), p.getPositionId()));
+        }
+        copy.setPieces(copiedPieces);
+        return copy;
     }
 
     public List<Piece> getPiecesAt(String positionId) {

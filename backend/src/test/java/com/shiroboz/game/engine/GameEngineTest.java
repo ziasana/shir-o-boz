@@ -221,4 +221,61 @@ class GameEngineTest {
         assertThat(game.getStatus()).isEqualTo(GameStatus.GOATS_WON);
         assertThat(game.getWinner()).isEqualTo(Player.GOATS);
     }
+
+    @Test
+    void goatsDoNotWinWhenOneLionIsBlockedAndOtherHasNormalMove() {
+        GameState game = new GameState();
+        game.setStatus(GameStatus.PLAYING);
+        game.setCurrentTurn(Player.GOATS);
+        game.setPieces(new java.util.ArrayList<>(List.of(
+                new Piece("lion-1", PieceType.LION, "r0c0"),
+                new Piece("lion-2", PieceType.LION, "r4c4"),
+                // Block lion-1 completely
+                new Piece("g1", PieceType.GOAT, "r0c1"),
+                new Piece("g2", PieceType.GOAT, "r1c0"),
+                new Piece("g3", PieceType.GOAT, "r1c1"),
+                new Piece("g4", PieceType.GOAT, "r0c2"),
+                new Piece("g5", PieceType.GOAT, "r2c0"),
+                new Piece("g6", PieceType.GOAT, "r2c2"),
+                // Leave r4c3 open for lion-2
+                new Piece("g7", PieceType.GOAT, "r3c3"),
+                new Piece("g8", PieceType.GOAT, "r3c4"),
+                new Piece("g9", PieceType.GOAT, "r2c3")
+        )));
+
+        TurnManager.MoveResult result = turnManager.makeMove(game, "r2c3", "r2c4");
+
+        assertThat(result.valid()).isTrue();
+        assertThat(game.getStatus()).isEqualTo(GameStatus.PLAYING);
+        assertThat(game.getWinner()).isNull();
+    }
+
+    @Test
+    void goatsDoNotWinWhenOneLionStillHasCaptureMove() {
+        GameState game = new GameState();
+        game.setStatus(GameStatus.PLAYING);
+        game.setCurrentTurn(Player.GOATS);
+        game.setPieces(new java.util.ArrayList<>(List.of(
+                new Piece("lion-1", PieceType.LION, "r0c0"),
+                new Piece("lion-2", PieceType.LION, "r4c4"),
+                // Block lion-1 completely
+                new Piece("g1", PieceType.GOAT, "r0c1"),
+                new Piece("g2", PieceType.GOAT, "r1c0"),
+                new Piece("g3", PieceType.GOAT, "r1c1"),
+                new Piece("g4", PieceType.GOAT, "r0c2"),
+                new Piece("g5", PieceType.GOAT, "r2c0"),
+                new Piece("g6", PieceType.GOAT, "r2c2"),
+                // Surround lion-2's neighbors, but leave r4c2 empty for capture over r4c3
+                new Piece("g7", PieceType.GOAT, "r4c3"),
+                new Piece("g8", PieceType.GOAT, "r3c3"),
+                new Piece("g9", PieceType.GOAT, "r3c4"),
+                new Piece("g10", PieceType.GOAT, "r1c4")
+        )));
+
+        TurnManager.MoveResult result = turnManager.makeMove(game, "r1c4", "r2c4");
+
+        assertThat(result.valid()).isTrue();
+        assertThat(game.getStatus()).isEqualTo(GameStatus.PLAYING);
+        assertThat(game.getWinner()).isNull();
+    }
 }

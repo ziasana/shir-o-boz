@@ -1,4 +1,4 @@
-import type { BoardConfig, GameState, MoveResult } from '../types/game';
+import type { BoardConfig, GameSetupOptions, GameState, MoveResult } from '../types/game';
 
 const API_BASE = '/api';
 
@@ -15,9 +15,20 @@ export async function fetchBoardConfig(): Promise<BoardConfig> {
   return handleResponse<BoardConfig>(res);
 }
 
-export async function createNewGame(): Promise<GameState> {
-  const res = await fetch(`${API_BASE}/games`, { method: 'POST' });
+export async function createNewGame(options?: GameSetupOptions): Promise<GameState> {
+  const res = await fetch(`${API_BASE}/games`, {
+    method: 'POST',
+    headers: options ? { 'Content-Type': 'application/json' } : undefined,
+    body: options ? JSON.stringify(options) : undefined,
+  });
   return handleResponse<GameState>(res);
+}
+
+export async function requestAiMove(gameId: string): Promise<MoveResult> {
+  const res = await fetch(`${API_BASE}/games/${encodeURIComponent(gameId)}/ai-move`, {
+    method: 'POST',
+  });
+  return res.json() as Promise<MoveResult>;
 }
 
 export async function fetchValidMoves(gameId: string, from: string): Promise<string[]> {

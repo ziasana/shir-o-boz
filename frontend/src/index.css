@@ -576,3 +576,61 @@ body {
   background: #e6dccd;
   color: #2c1d11;
 }
+
+.role-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e6cfa9;
+}
+
+.setup-modal {
+  max-width: 400px;
+}
+
+.setup-warning {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #8c4a08;
+  background: #fff3cd;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.setup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.setup-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #5c4634;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.segmented-control {
+  display: flex;
+  gap: 6px;
+}
+
+.segment-btn {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #d4bfa2;
+  background: #f8f1e5;
+  color: #3d2817;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.segment-active {
+  background: #4e342e;
+  border-color: #4e342e;
+  color: #fff8ef;
+}

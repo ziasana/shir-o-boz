@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
-import { createNewGame, fetchBoardConfig, fetchValidMoves, makeMove } from './api/gameApi';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  createNewGame,
+  fetchBoardConfig,
+  fetchValidMoves,
+  makeMove,
+  requestAiMove,
+} from './api/gameApi';
 import { GameBoard } from './components/game/GameBoard';
 import { GameStatus } from './components/game/GameStatus';
 import { NewGameButton } from './components/game/NewGameButton';
-import type { BoardConfig, GameState } from './types/game';
+import type { BoardConfig, GameSetupOptions, GameState, MoveResult } from './types/game';
 import {
   playLionCaptureSound,
   playNormalMoveSound,
@@ -15,13 +21,21 @@ export interface ScoreBoard {
   lions: number;
 }
 
+const DEFAULT_OPTIONS: GameSetupOptions = {
+  mode: 'VS_AI',
+  humanPlayer: 'GOATS',
+  difficulty: 'MEDIUM',
+};
+
 export function App() {
   const [boardConfig, setBoardConfig] = useState<BoardConfig | null>(null);
   const [gameState, setGameState] = useState<GameState | null>(null);
+  const [gameOptions, setGameOptions] = useState<GameSetupOptions>(DEFAULT_OPTIONS);
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [validDestinations, setValidDestinations] = useState<string[]>([]);
   const [notification, setNotification] = useState<{ id: number; message: string } | null>(null);
   const [scores, setScores] = useState<ScoreBoard>({ goats: 0, lions: 0 });
+  const [aiThinking, setAiThinking] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('shir-o-boz-muted') === 'true';
@@ -32,9 +46,9 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const showToast = (message: string) => {
+  const showToast = useCallback((message: string) => {
     setNotification({ id: Date.now(), message });
-  };
+  }, []);
 
   useEffect(() => {
     if (!notification) return;
@@ -54,13 +68,45 @@ export function App() {
     });
   };
 
-  const startNewGame = async () => {
+  const applyMoveOutcome = useCallback(
+    (result: MoveResult, wasLionTurn: boolean) => {
+      const updated = result.gameState;
+      setGameState(updated);
+      setSelectedPosition(null);
+      setValidDestinations([]);
+
+      if (!muted) {
+        if (result.captured) {
+          playLionCaptureSound();
+        } else {
+          playNormalMoveSound(wasLionTurn);
+        }
+      }
+
+      if (updated.status === 'GOATS_WON') {
+        setScores((prev) => ({ ...prev, goats: prev.goats + 1 }));
+        showToast('🐐 Goats blocked both lions!');
+        if (!muted) playVictorySound();
+      } else if (updated.status === 'LIONS_WON') {
+        setScores((prev) => ({ ...prev, lions: prev.lions + 1 }));
+        showToast('🦁 Lions reduced the goats below 5!');
+        if (!muted) playVictorySound();
+      } else if (result.captured) {
+        showToast('🦁 Lion captured a goat!');
+      }
+    },
+    [muted, showToast]
+  );
+
+  const startNewGame = async (options: GameSetupOptions = gameOptions) => {
     try {
       setError(null);
+      setGameOptions(options);
       setSelectedPosition(null);
       setValidDestinations([]);
       setNotification(null);
-      const newGame = await createNewGame();
+      setAiThinking(false);
+      const newGame = await createNewGame(options);
       setGameState(newGame);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start game');
@@ -71,7 +117,10 @@ export function App() {
     let active = true;
     async function init() {
       try {
-        const [config, newGame] = await Promise.all([fetchBoardConfig(), createNewGame()]);
+        const [config, newGame] = await Promise.all([
+          fetchBoardConfig(),
+          createNewGame(DEFAULT_OPTIONS),
+        ]);
         if (!active) return;
         setBoardConfig(config);
         setGameState(newGame);
@@ -88,38 +137,52 @@ export function App() {
     };
   }, []);
 
+  // Automatically trigger AI move when it is the computer's turn
+  const isAiTurn =
+    gameState !== null &&
+    gameState.status === 'PLAYING' &&
+    gameState.mode === 'VS_AI' &&
+    gameState.currentTurn !== gameState.humanPlayer;
+
+  useEffect(() => {
+    if (!isAiTurn || !gameState) return;
+    let cancelled = false;
+    setAiThinking(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const wasLionTurn = gameState.currentTurn === 'LIONS';
+        const result = await requestAiMove(gameState.gameId);
+        if (cancelled) return;
+        if (result.valid) {
+          applyMoveOutcome(result, wasLionTurn);
+        } else {
+          showToast(result.message);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          showToast(err instanceof Error ? err.message : 'Computer move failed');
+        }
+      } finally {
+        if (!cancelled) setAiThinking(false);
+      }
+    }, 420);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isAiTurn, gameState, applyMoveOutcome, showToast]);
+
   const handlePositionClick = async (positionId: string) => {
-    if (!gameState || gameState.status !== 'PLAYING') return;
+    if (!gameState || gameState.status !== 'PLAYING' || isAiTurn || aiThinking) return;
 
     if (selectedPosition && validDestinations.includes(positionId)) {
       try {
+        const wasLionTurn = gameState.currentTurn === 'LIONS';
         const result = await makeMove(gameState.gameId, selectedPosition, positionId);
         if (result.valid) {
-          const wasLionTurn = gameState.currentTurn === 'LIONS';
-          const updated = result.gameState;
-          setGameState(updated);
-          setSelectedPosition(null);
-          setValidDestinations([]);
-
-          if (!muted) {
-            if (result.captured) {
-              playLionCaptureSound();
-            } else {
-              playNormalMoveSound(wasLionTurn);
-            }
-          }
-
-          if (updated.status === 'GOATS_WON') {
-            setScores((prev) => ({ ...prev, goats: prev.goats + 1 }));
-            showToast('🐐 Goats blocked both lions!');
-            if (!muted) playVictorySound();
-          } else if (updated.status === 'LIONS_WON') {
-            setScores((prev) => ({ ...prev, lions: prev.lions + 1 }));
-            showToast('🦁 Lions reduced the goats below 5!');
-            if (!muted) playVictorySound();
-          } else if (result.captured) {
-            showToast('🦁 Lion captured a goat!');
-          }
+          applyMoveOutcome(result, wasLionTurn);
         } else {
           showToast(result.message);
         }
@@ -184,7 +247,11 @@ export function App() {
           <span className="brand-badge">🦁 vs 🐐</span>
           <div>
             <h1>Shir-o-Boz</h1>
-            <p className="subtitle">Traditional Afghan Lion &amp; Goats</p>
+            <p className="subtitle">
+              {gameState.mode === 'VS_AI'
+                ? `vs Computer (${gameState.difficulty.toLowerCase()})`
+                : '2 Players (Pass & Play)'}
+            </p>
           </div>
         </div>
         <div className="header-actions">
@@ -197,11 +264,15 @@ export function App() {
           >
             {muted ? '🔇' : '🔊'}
           </button>
-          <NewGameButton status={gameState.status} onConfirmNewGame={startNewGame} />
+          <NewGameButton
+            status={gameState.status}
+            currentOptions={gameOptions}
+            onStartGame={startNewGame}
+          />
         </div>
       </header>
 
-      <GameStatus gameState={gameState} scores={scores} />
+      <GameStatus gameState={gameState} scores={scores} aiThinking={aiThinking} />
 
       <main className="board-container">
         <GameBoard
@@ -211,7 +282,7 @@ export function App() {
           selectedPosition={selectedPosition}
           validDestinations={validDestinations}
           onPositionClick={handlePositionClick}
-          onNewGame={startNewGame}
+          onNewGame={() => startNewGame(gameOptions)}
         />
       </main>
 
