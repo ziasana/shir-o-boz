@@ -1,6 +1,7 @@
 import type { BoardConfig, GameSetupOptions, GameState, MoveResult } from '../types/game';
 
-const API_BASE = '/api';
+const API_ORIGIN = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
