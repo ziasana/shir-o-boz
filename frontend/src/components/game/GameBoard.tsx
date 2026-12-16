@@ -8,7 +8,9 @@ interface GameBoardProps {
   scores: ScoreBoard;
   selectedPosition: string | null;
   validDestinations: string[];
+  isFullscreen: boolean;
   onPositionClick: (positionId: string) => void;
+  onToggleFullscreen: () => void;
   onNewGame: () => void;
 }
 
@@ -22,7 +24,9 @@ export function GameBoard({
   scores,
   selectedPosition,
   validDestinations,
+  isFullscreen,
   onPositionClick,
+  onToggleFullscreen,
   onNewGame,
 }: GameBoardProps) {
   const { positions, connections, treasurePosition } = boardConfig.board;
@@ -46,6 +50,14 @@ export function GameBoard({
 
   return (
     <div className="board-frame">
+      <button
+        type="button"
+        className="board-fullscreen-btn"
+        onClick={onToggleFullscreen}
+        aria-label={isFullscreen ? 'Exit fullscreen board' : 'View board fullscreen'}
+      >
+        {isFullscreen ? 'Exit fullscreen' : '⛶ Fullscreen'}
+      </button>
       <div className="board-canvas">
         <svg
           className="board-svg"

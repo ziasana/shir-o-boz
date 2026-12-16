@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createNewGame,
   fetchBoardConfig,
@@ -36,6 +36,8 @@ export function App() {
   const [notification, setNotification] = useState<{ id: number; message: string } | null>(null);
   const [scores, setScores] = useState<ScoreBoard>({ goats: 0, lions: 0 });
   const [aiThinking, setAiThinking] = useState(false);
+  const [isBoardFullscreen, setIsBoardFullscreen] = useState(false);
+  const boardContainerRef = useRef<HTMLElement>(null);
   const [muted, setMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('shir-o-boz-muted') === 'true';
@@ -55,6 +57,29 @@ export function App() {
     const timer = window.setTimeout(() => setNotification(null), 2600);
     return () => window.clearTimeout(timer);
   }, [notification]);
+
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsBoardFullscreen(document.fullscreenElement === boardContainerRef.current);
+    };
+    document.addEventListener('fullscreenchange', syncFullscreenState);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
+  }, []);
+
+  const toggleBoardFullscreen = async () => {
+    const boardContainer = boardContainerRef.current;
+    if (!boardContainer) return;
+
+    try {
+      if (document.fullscreenElement === boardContainer) {
+        await document.exitFullscreen();
+      } else {
+        await boardContainer.requestFullscreen();
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to change fullscreen mode');
+    }
+  };
 
   const toggleMute = () => {
     setMuted((prev) => {
@@ -272,16 +297,27 @@ export function App() {
         </div>
       </header>
 
+      <section className="game-intro" aria-labelledby="game-intro-title">
+        <h2 id="game-intro-title">A classic battle of strategy</h2>
+        <p>
+          Lion and Goat is a traditional Afghan game, most commonly played in Hazara-inhabited
+          regions. The goats work together to trap the lions, while the lions attempt to hunt the
+          goats.
+        </p>
+      </section>
+
       <GameStatus gameState={gameState} scores={scores} aiThinking={aiThinking} />
 
-      <main className="board-container">
+      <main className="board-container" ref={boardContainerRef}>
         <GameBoard
           boardConfig={boardConfig}
           gameState={gameState}
           scores={scores}
           selectedPosition={selectedPosition}
           validDestinations={validDestinations}
+          isFullscreen={isBoardFullscreen}
           onPositionClick={handlePositionClick}
+          onToggleFullscreen={toggleBoardFullscreen}
           onNewGame={() => startNewGame(gameOptions)}
         />
       </main>
