@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/gameapi.ts","./src/components/game/gameboard.tsx","./src/components/game/gamepiece.tsx","./src/components/game/gamestatus.tsx","./src/components/game/newgamebutton.tsx","./src/types/game.ts"],"version":"5.9.3"}
