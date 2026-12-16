@@ -7,6 +7,7 @@ import com.shiroboz.game.model.GameMode;
 import com.shiroboz.game.model.GameState;
 import com.shiroboz.game.model.Player;
 import com.shiroboz.game.service.GameService;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -32,8 +34,10 @@ public class GameController {
     }
 
     @GetMapping("/board-config")
-    public BoardConfig getBoardConfig() {
-        return gameService.getBoardConfig();
+    public ResponseEntity<BoardConfig> getBoardConfig() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic())
+                .body(gameService.getBoardConfig());
     }
 
     @PostMapping("/games")

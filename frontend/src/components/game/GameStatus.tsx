@@ -5,9 +5,10 @@ interface GameStatusProps {
   gameState: GameState;
   scores: ScoreBoard;
   aiThinking: boolean;
+  isSubmittingMove: boolean;
 }
 
-export function GameStatus({ gameState, scores, aiThinking }: GameStatusProps) {
+export function GameStatus({ gameState, scores, aiThinking, isSubmittingMove }: GameStatusProps) {
   const remainingGoats = gameState.pieces.filter((p) => p.type === 'GOAT').length;
   const isPlaying = gameState.status === 'PLAYING';
   const goatsActive = isPlaying && gameState.currentTurn === 'GOATS';
@@ -31,7 +32,11 @@ export function GameStatus({ gameState, scores, aiThinking }: GameStatusProps) {
             <span>On Board: <strong>{remainingGoats}</strong></span>
             {goatsActive && (
               <span className="turn-dot turn-dot-goats">
-                {aiThinking && goatsRole === 'CPU' ? 'Thinking...' : 'Turn'}
+                {isSubmittingMove
+                  ? 'Moving...'
+                  : aiThinking && goatsRole === 'CPU'
+                    ? 'Thinking...'
+                    : 'Turn'}
               </span>
             )}
           </div>
@@ -48,7 +53,11 @@ export function GameStatus({ gameState, scores, aiThinking }: GameStatusProps) {
             <span>Captured: <strong>{gameState.capturedGoats}</strong></span>
             {lionsActive && (
               <span className="turn-dot turn-dot-lions">
-                {aiThinking && lionsRole === 'CPU' ? 'Thinking...' : 'Turn'}
+                {isSubmittingMove
+                  ? 'Moving...'
+                  : aiThinking && lionsRole === 'CPU'
+                    ? 'Thinking...'
+                    : 'Turn'}
               </span>
             )}
           </div>

@@ -9,6 +9,7 @@ interface GameBoardProps {
   selectedPosition: string | null;
   validDestinations: string[];
   isFullscreen: boolean;
+  isInteractionDisabled: boolean;
   onPositionClick: (positionId: string) => void;
   onToggleFullscreen: () => void;
   onNewGame: () => void;
@@ -25,6 +26,7 @@ export function GameBoard({
   selectedPosition,
   validDestinations,
   isFullscreen,
+  isInteractionDisabled,
   onPositionClick,
   onToggleFullscreen,
   onNewGame,
@@ -134,7 +136,7 @@ export function GameBoard({
             <button
               key={pos.id}
               type="button"
-              disabled={isFinished}
+              disabled={isFinished || isInteractionDisabled}
               className={`node-button ${isValidTarget ? 'node-valid-target' : ''} ${
                 isSelected ? 'node-selected' : ''
               }`}

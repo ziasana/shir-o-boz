@@ -26,6 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class AiMoveSelector {
+    private static final long MEDIUM_TIME_BUDGET_NANOS = 500_000_000L;
     private static final long HARD_TIME_BUDGET_NANOS = 1_200_000_000L; // 1.2s cap
     private static final int REPETITION_PENALTY = 90;
 
@@ -98,6 +99,7 @@ public class AiMoveSelector {
     }
 
     private AiMove selectMediumMove(GameState game, int maxDepth) {
+        long deadline = System.nanoTime() + MEDIUM_TIME_BUDGET_NANOS;
         List<AiMove> legalMoves = generateOrderedMoves(game, null);
         if (legalMoves.isEmpty()) {
             throw new IllegalStateException("No legal moves available for " + game.getCurrentTurn());
@@ -105,6 +107,7 @@ public class AiMoveSelector {
 
         String rootKey = buildStateKey(game);
         Set<String> recent = new HashSet<>(game.getRecentStateKeys());
+        Map<String, TranspositionEntry> tt = new HashMap<>();
         boolean maximizing = game.getCurrentTurn() == Player.GOATS;
         List<ScoredMove> scored = new ArrayList<>(legalMoves.size());
         int bestScore = maximizing ? Integer.MIN_VALUE : Integer.MAX_VALUE;
@@ -112,9 +115,12 @@ public class AiMoveSelector {
         int beta = Integer.MAX_VALUE;
 
         for (AiMove move : legalMoves) {
+            if (!scored.isEmpty() && System.nanoTime() >= deadline) {
+                break;
+            }
             GameState next = game.deepCopy();
             turnManager.makeMove(next, move.from(), move.to());
-            int score = minimax(next, maxDepth - 1, alpha, beta, false, null, Long.MAX_VALUE);
+            int score = minimax(next, maxDepth - 1, alpha, beta, false, tt, deadline);
             score += computeRootAdjustment(rootKey, next, move, maximizing, recent);
             scored.add(new ScoredMove(move, score));
 
@@ -262,6 +268,7 @@ public class AiMoveSelector {
         boolean maximizing = state.getCurrentTurn() == Player.GOATS;
         AiMove bestMove = moves.get(0);
         int bestEval = maximizing ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+        boolean searchedMove = false;
 
         for (AiMove move : moves) {
             if (System.nanoTime() > deadlineNanos) {
@@ -270,6 +277,7 @@ public class AiMoveSelector {
             GameState next = state.deepCopy();
             turnManager.makeMove(next, move.from(), move.to());
             int eval = minimax(next, depth - 1, alpha, beta, strategic, tt, deadlineNanos);
+            searchedMove = true;
 
             if (maximizing) {
                 if (eval > bestEval) {
@@ -287,6 +295,10 @@ public class AiMoveSelector {
             if (beta <= alpha) {
                 break;
             }
+        }
+
+        if (!searchedMove) {
+            return evaluator.evaluate(state, depth, strategic);
         }
 
         if (tt != null && System.nanoTime() <= deadlineNanos) {
@@ -400,7 +412,10 @@ public class AiMoveSelector {
             counts.merge(token, 1, Integer::sum);
         }
         StringBuilder sb = new StringBuilder();
-        sb.append(state.getCurrentTurn().name()).append('|');
+        sb.append(state.getCurrentTurn().name())
+                .append('|')
+                .append(state.getCapturedGoats())
+                .append('|');
         for (Map.Entry<String, Integer> entry : counts.entrySet()) {
             sb.append(entry.getKey()).append(entry.getValue()).append(';');
         }

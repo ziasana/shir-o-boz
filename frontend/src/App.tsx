@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createNewGame,
   fetchBoardConfig,
-  fetchValidMoves,
   makeMove,
   requestAiMove,
 } from './api/gameApi';
@@ -27,6 +26,43 @@ const DEFAULT_OPTIONS: GameSetupOptions = {
   difficulty: 'MEDIUM',
 };
 
+function getValidDestinations(
+  boardConfig: BoardConfig,
+  gameState: GameState,
+  from: string
+): string[] {
+  const { connections, captureLines, positions, treasurePosition } = boardConfig.board;
+  const occupied = new Set(gameState.pieces.map((piece) => piece.positionId));
+  const neighbors = connections.flatMap(([a, b]) =>
+    a === from ? [b] : b === from ? [a] : []
+  );
+
+  if (gameState.currentTurn === 'GOATS') {
+    return [...new Set(neighbors.filter((position) => !occupied.has(position)))];
+  }
+
+  const treasurePositions = new Set([
+    treasurePosition,
+    ...positions.filter((position) => position.type === 'TREASURE').map((position) => position.id),
+  ]);
+  const destinations = neighbors.filter(
+    (position) => !occupied.has(position) && !treasurePositions.has(position)
+  );
+  const goatPositions = new Set(
+    gameState.pieces
+      .filter((piece) => piece.type === 'GOAT')
+      .map((piece) => piece.positionId)
+  );
+
+  for (const line of captureLines) {
+    if (line.from === from && goatPositions.has(line.over) && !occupied.has(line.to)) {
+      destinations.push(line.to);
+    }
+  }
+
+  return [...new Set(destinations)];
+}
+
 export function App() {
   const [boardConfig, setBoardConfig] = useState<BoardConfig | null>(null);
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -36,6 +72,7 @@ export function App() {
   const [notification, setNotification] = useState<{ id: number; message: string } | null>(null);
   const [scores, setScores] = useState<ScoreBoard>({ goats: 0, lions: 0 });
   const [aiThinking, setAiThinking] = useState(false);
+  const [isSubmittingMove, setIsSubmittingMove] = useState(false);
   const [isBoardFullscreen, setIsBoardFullscreen] = useState(false);
   const boardContainerRef = useRef<HTMLElement>(null);
   const [muted, setMuted] = useState<boolean>(() => {
@@ -200,9 +237,19 @@ export function App() {
   }, [isAiTurn, gameState, applyMoveOutcome, showToast]);
 
   const handlePositionClick = async (positionId: string) => {
-    if (!gameState || gameState.status !== 'PLAYING' || isAiTurn || aiThinking) return;
+    if (
+      !boardConfig ||
+      !gameState ||
+      gameState.status !== 'PLAYING' ||
+      isAiTurn ||
+      aiThinking ||
+      isSubmittingMove
+    ) {
+      return;
+    }
 
     if (selectedPosition && validDestinations.includes(positionId)) {
+      setIsSubmittingMove(true);
       try {
         const wasLionTurn = gameState.currentTurn === 'LIONS';
         const result = await makeMove(gameState.gameId, selectedPosition, positionId);
@@ -213,6 +260,8 @@ export function App() {
         }
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Move failed');
+      } finally {
+        setIsSubmittingMove(false);
       }
       return;
     }
@@ -234,13 +283,8 @@ export function App() {
       return;
     }
 
-    try {
-      const moves = await fetchValidMoves(gameState.gameId, positionId);
-      setSelectedPosition(positionId);
-      setValidDestinations(moves);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to fetch valid moves');
-    }
+    setSelectedPosition(positionId);
+    setValidDestinations(getValidDestinations(boardConfig, gameState, positionId));
   };
 
   if (loading) {
@@ -306,7 +350,12 @@ export function App() {
         </p>
       </section>
 
-      <GameStatus gameState={gameState} scores={scores} aiThinking={aiThinking} />
+      <GameStatus
+        gameState={gameState}
+        scores={scores}
+        aiThinking={aiThinking}
+        isSubmittingMove={isSubmittingMove}
+      />
 
       <main className="board-container" ref={boardContainerRef}>
         <GameBoard
@@ -316,6 +365,7 @@ export function App() {
           selectedPosition={selectedPosition}
           validDestinations={validDestinations}
           isFullscreen={isBoardFullscreen}
+          isInteractionDisabled={isAiTurn || aiThinking || isSubmittingMove}
           onPositionClick={handlePositionClick}
           onToggleFullscreen={toggleBoardFullscreen}
           onNewGame={() => startNewGame(gameOptions)}
