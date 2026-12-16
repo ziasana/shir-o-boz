@@ -1,24 +1,29 @@
+import type { ScoreBoard } from '../../App';
 import type { BoardConfig, GameState, Piece, Position } from '../../types/game';
 import { GamePiece } from './GamePiece';
 
 interface GameBoardProps {
   boardConfig: BoardConfig;
   gameState: GameState;
+  scores: ScoreBoard;
   selectedPosition: string | null;
   validDestinations: string[];
   onPositionClick: (positionId: string) => void;
+  onNewGame: () => void;
 }
 
-const SVG_PADDING = 50;
+const SVG_PADDING = 44;
 const BOARD_SPAN = 400;
 const VIEWBOX_SIZE = BOARD_SPAN + SVG_PADDING * 2;
 
 export function GameBoard({
   boardConfig,
   gameState,
+  scores,
   selectedPosition,
   validDestinations,
   onPositionClick,
+  onNewGame,
 }: GameBoardProps) {
   const { positions, connections, treasurePosition } = boardConfig.board;
 
@@ -35,6 +40,9 @@ export function GameBoard({
   }
 
   const validSet = new Set(validDestinations);
+  const isFinished = gameState.status === 'GOATS_WON' || gameState.status === 'LIONS_WON';
+  const remainingGoats = gameState.pieces.filter((p) => p.type === 'GOAT').length;
+  const goatsWon = gameState.winner === 'GOATS';
 
   return (
     <div className="board-frame">
@@ -44,7 +52,6 @@ export function GameBoard({
           viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
           preserveAspectRatio="xMidYMid meet"
         >
-          {/* Board border */}
           <rect
             x={SVG_PADDING}
             y={SVG_PADDING}
@@ -53,7 +60,6 @@ export function GameBoard({
             className="board-outer-rect"
           />
 
-          {/* Connections */}
           {connections.map(([fromId, toId]) => {
             const from = positionMap.get(fromId);
             const to = positionMap.get(toId);
@@ -70,7 +76,6 @@ export function GameBoard({
             );
           })}
 
-          {/* GANJ highlight */}
           {(() => {
             const ganj = positionMap.get(treasurePosition);
             if (!ganj) return null;
@@ -79,12 +84,12 @@ export function GameBoard({
                 <circle
                   cx={ganj.x + SVG_PADDING}
                   cy={ganj.y + SVG_PADDING}
-                  r={22}
+                  r={24}
                   className="ganj-ring"
                 />
                 <text
                   x={ganj.x + SVG_PADDING}
-                  y={ganj.y + SVG_PADDING + 34}
+                  y={ganj.y + SVG_PADDING + 38}
                   textAnchor="middle"
                   className="ganj-label"
                 >
@@ -94,7 +99,6 @@ export function GameBoard({
             );
           })()}
 
-          {/* Intersection dots */}
           {positions.map((pos) => (
             <circle
               key={`dot-${pos.id}`}
@@ -106,7 +110,6 @@ export function GameBoard({
           ))}
         </svg>
 
-        {/* Interactive node buttons overlaid on exact percentage coordinates */}
         {positions.map((pos) => {
           const stack = piecesByPosition.get(pos.id) ?? [];
           const topPiece = stack[0];
@@ -119,6 +122,7 @@ export function GameBoard({
             <button
               key={pos.id}
               type="button"
+              disabled={isFinished}
               className={`node-button ${isValidTarget ? 'node-valid-target' : ''} ${
                 isSelected ? 'node-selected' : ''
               }`}
@@ -133,6 +137,44 @@ export function GameBoard({
             </button>
           );
         })}
+
+        {isFinished && (
+          <div className="victory-overlay" role="dialog" aria-modal="true" aria-label="Game Over">
+            <div className={`victory-window ${goatsWon ? 'victory-goats' : 'victory-lions'}`}>
+              <div className="victory-trophy">{goatsWon ? '🏆 🐐' : '🏆 🦁'}</div>
+              <p className="victory-kicker">Congratulations!</p>
+              <h2 className="victory-title">
+                {goatsWon ? 'Goats Won the Game!' : 'Lions Won the Game!'}
+              </h2>
+              <p className="victory-subtitle">
+                {goatsWon
+                  ? 'Both lions have been completely blocked.'
+                  : 'Fewer than 5 goats remain on the board.'}
+              </p>
+
+              <div className="victory-score-box">
+                <div className="victory-score-col">
+                  <span className="score-label">🐐 Goats</span>
+                  <strong className="score-value">{scores.goats}</strong>
+                </div>
+                <div className="victory-score-divider">vs</div>
+                <div className="victory-score-col">
+                  <span className="score-label">🦁 Lions</span>
+                  <strong className="score-value">{scores.lions}</strong>
+                </div>
+              </div>
+
+              <div className="victory-stats">
+                <span>Remaining Goats: <strong>{remainingGoats}</strong></span>
+                <span>Captured: <strong>{gameState.capturedGoats}</strong></span>
+              </div>
+
+              <button type="button" className="victory-new-game-btn" onClick={onNewGame}>
+                Play New Game
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

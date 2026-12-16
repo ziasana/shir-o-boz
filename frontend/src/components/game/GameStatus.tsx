@@ -1,34 +1,42 @@
+import type { ScoreBoard } from '../../App';
 import type { GameState } from '../../types/game';
 
 interface GameStatusProps {
   gameState: GameState;
-  notification: string | null;
+  scores: ScoreBoard;
 }
 
-export function GameStatus({ gameState, notification }: GameStatusProps) {
+export function GameStatus({ gameState, scores }: GameStatusProps) {
   const remainingGoats = gameState.pieces.filter((p) => p.type === 'GOAT').length;
-  const isFinished = gameState.status === 'GOATS_WON' || gameState.status === 'LIONS_WON';
+  const isPlaying = gameState.status === 'PLAYING';
+  const goatsActive = isPlaying && gameState.currentTurn === 'GOATS';
+  const lionsActive = isPlaying && gameState.currentTurn === 'LIONS';
 
   return (
     <div className="status-panel">
-      <div className="status-row">
-        <div className={`turn-pill ${gameState.currentTurn === 'GOATS' ? 'turn-goats' : 'turn-lions'}`}>
-          {isFinished ? (
-            gameState.winner === 'GOATS' ? '🐐 Goats Win!' : '🦁 Lions Win!'
-          ) : gameState.currentTurn === 'GOATS' ? (
-            "🐐 Goats' Turn"
-          ) : (
-            "🦁 Lions' Turn"
-          )}
+      <div className="scoreboard-grid">
+        <div className={`player-card player-goats ${goatsActive ? 'player-active-goats' : ''}`}>
+          <div className="player-card-header">
+            <span className="player-name">🐐 Goats</span>
+            <span className="player-wins">Wins: {scores.goats}</span>
+          </div>
+          <div className="player-card-meta">
+            <span>On Board: <strong>{remainingGoats}</strong></span>
+            {goatsActive && <span className="turn-dot turn-dot-goats">Your Turn</span>}
+          </div>
         </div>
 
-        <div className="counters">
-          <span className="counter-chip">Goats Left: <strong>{remainingGoats}</strong></span>
-          <span className="counter-chip">Captured: <strong>{gameState.capturedGoats}</strong></span>
+        <div className={`player-card player-lions ${lionsActive ? 'player-active-lions' : ''}`}>
+          <div className="player-card-header">
+            <span className="player-name">🦁 Lions</span>
+            <span className="player-wins">Wins: {scores.lions}</span>
+          </div>
+          <div className="player-card-meta">
+            <span>Captured: <strong>{gameState.capturedGoats}</strong></span>
+            {lionsActive && <span className="turn-dot turn-dot-lions">Your Turn</span>}
+          </div>
         </div>
       </div>
-
-      {notification && <div className="notification-banner">{notification}</div>}
     </div>
   );
 }
