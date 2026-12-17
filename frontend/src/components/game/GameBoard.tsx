@@ -142,7 +142,13 @@ export function GameBoard({
               }`}
               style={{ left: `${leftPct}%`, top: `${topPct}%` }}
               onClick={() => onPositionClick(pos.id)}
-              aria-label={`Position ${pos.id}${topPiece ? ` (${topPiece.type})` : ''}`}
+              aria-label={`Position ${pos.id}${
+                topPiece
+                  ? ` (${stack.length} ${topPiece.type === 'GOAT' ? 'goat' : 'lion'}${
+                      stack.length === 1 ? '' : 's'
+                    })`
+                  : ''
+              }`}
             >
               {isValidTarget && !topPiece && <span className="valid-target-dot" />}
               {topPiece && (

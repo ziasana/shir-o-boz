@@ -289,8 +289,75 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="app-shell">
-        <div className="loading-card">Loading Shir-o-Boz...</div>
+      <div className="app-shell" aria-busy="true">
+        <header className="app-header">
+          <div className="brand">
+            <img
+              className="brand-logo"
+              src="/branding/logo-header.png"
+              alt=""
+              width={560}
+              height={560}
+            />
+            <div>
+              <h1>Shir-o-Boz</h1>
+              <p className="subtitle">Loading your game...</p>
+            </div>
+          </div>
+        </header>
+
+        <section className="game-intro" aria-labelledby="game-intro-title">
+          <h2 id="game-intro-title">A classic battle of strategy</h2>
+          <p>
+            Lion and Goat is a traditional Afghan game, most commonly played in Hazara-inhabited
+            regions. The goats work together to trap the lions, while the lions attempt to hunt the
+            goats.
+          </p>
+        </section>
+
+        <div className="game-status-row">
+          <section className="status-panel" aria-label="Loading game status" aria-hidden="true">
+            <div className="scoreboard-grid">
+              {[0, 1].map((card) => (
+                <div className="player-card loading-status-card" key={card}>
+                  <span className="loading-line loading-line-title" />
+                  <span className="loading-line loading-line-detail" />
+                </div>
+              ))}
+            </div>
+          </section>
+          <div className="game-actions" role="group" aria-label="Game controls">
+            <button
+              type="button"
+              className={`sound-toggle-btn ${muted ? 'sound-muted' : ''}`}
+              onClick={toggleMute}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+              aria-pressed={muted}
+              title={muted ? 'Unmute sound' : 'Mute sound'}
+            >
+              {muted ? '🔇' : '🔊'}
+            </button>
+            <button type="button" className="new-game-btn" disabled>
+              New Game
+            </button>
+          </div>
+        </div>
+
+        <main className="board-container" aria-label="Loading game board">
+          <div className="board-frame">
+            <div className="board-canvas board-loading" role="status" aria-label="Loading board">
+              <div className="board-loading-grid" aria-hidden="true">
+                {Array.from({ length: 25 }, (_, index) => (
+                  <span
+                    className={`board-loading-node ${index === 12 ? 'board-loading-center' : ''}`}
+                    key={index}
+                  />
+                ))}
+              </div>
+              <span className="board-loading-label">Preparing the board...</span>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
@@ -313,7 +380,13 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand">
-          <span className="brand-badge">🦁 vs 🐐</span>
+          <img
+            className="brand-logo"
+            src="/branding/logo-header.png"
+            alt=""
+            width={560}
+            height={560}
+          />
           <div>
             <h1>Shir-o-Boz</h1>
             <p className="subtitle">
@@ -322,22 +395,6 @@ export function App() {
                 : '2 Players (Pass & Play)'}
             </p>
           </div>
-        </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            className={`sound-toggle-btn ${muted ? 'sound-muted' : ''}`}
-            onClick={toggleMute}
-            aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-            title={muted ? 'Unmute sound' : 'Mute sound'}
-          >
-            {muted ? '🔇' : '🔊'}
-          </button>
-          <NewGameButton
-            status={gameState.status}
-            currentOptions={gameOptions}
-            onStartGame={startNewGame}
-          />
         </div>
       </header>
 
@@ -350,12 +407,31 @@ export function App() {
         </p>
       </section>
 
-      <GameStatus
-        gameState={gameState}
-        scores={scores}
-        aiThinking={aiThinking}
-        isSubmittingMove={isSubmittingMove}
-      />
+      <div className="game-status-row">
+        <GameStatus
+          gameState={gameState}
+          scores={scores}
+          aiThinking={aiThinking}
+          isSubmittingMove={isSubmittingMove}
+        />
+        <div className="game-actions" role="group" aria-label="Game controls">
+          <button
+            type="button"
+            className={`sound-toggle-btn ${muted ? 'sound-muted' : ''}`}
+            onClick={toggleMute}
+            aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            aria-pressed={muted}
+            title={muted ? 'Unmute sound' : 'Mute sound'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+          <NewGameButton
+            status={gameState.status}
+            currentOptions={gameOptions}
+            onStartGame={startNewGame}
+          />
+        </div>
+      </div>
 
       <main className="board-container" ref={boardContainerRef}>
         <GameBoard

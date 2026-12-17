@@ -8,12 +8,13 @@ interface GamePieceProps {
 
 export function GamePiece({ type, count, selected }: GamePieceProps) {
   const isLion = type === 'LION';
+  const icon = isLion
+    ? '/branding/piece-lion.svg'
+    : '/branding/piece-goat.svg';
 
   return (
     <div className={`piece ${isLion ? 'piece-lion' : 'piece-goat'} ${selected ? 'piece-selected' : ''}`}>
-      <span className="piece-icon" aria-label={isLion ? 'Lion' : 'Goat'}>
-        {isLion ? '🦁' : '🐐'}
-      </span>
+      <img className="piece-icon" src={icon} alt="" aria-hidden="true" draggable={false} />
       {count > 1 && <span className="piece-stack-badge">×{count}</span>}
     </div>
   );
